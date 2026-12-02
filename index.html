@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>學校端、主管機關與四大教師審議委員會關係圖</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .svg-node {
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.25s ease, filter 0.2s ease;
+    }
+    .svg-node:hover {
+      filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.12));
+    }
+    .svg-node.dimmed {
+      opacity: 0.25;
+    }
+    .svg-node.active rect.node-card {
+      stroke-width: 3px;
+      filter: drop-shadow(0 0 0 3px rgba(59, 130, 246, 0.25));
+    }
+    .svg-edge {
+      transition: opacity 0.25s ease, stroke-width 0.2s ease;
+    }
+    .svg-edge.dimmed {
+      opacity: 0.12;
+    }
+    .svg-edge.highlighted path.edge-line {
+      stroke-width: 3px;
+    }
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .svg-edge.highlighted path.edge-line.animated-flow {
+      stroke-dasharray: 8 4;
+      animation: dashFlow 0.9s linear infinite;
+    }
+    .filter-btn.active {
+      background-color: #1e293b;
+      color: #ffffff;
+      border-color: #1e293b;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-8 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-7xl mx-auto space-y-6">
+    <!-- Header -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+            <span>依《教師法》及 2026 年（115 年）最新修正《解聘辦法》《考核辦法》繪製</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            學校端、主管機關與四大教師審議委員會關係圖
+          </h1>
+          <p class="text-slate-600 text-sm sm:text-base mt-1.5">
+            點擊圖中任一單位檢視職權與法源，或切換下方「情境路徑」追蹤不同案件的完整流向。
+          </p>
+        </div>
+        <div class="flex items-center gap-4 text-xs text-slate-500 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 shrink-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-sky-100 border border-sky-400 inline-block"></span>
+            <span>學校端層級</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-sm bg-amber-100 border border-amber-400 inline-block"></span>
+            <span>主管機關層級</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-5 border-t-2 border-dashed border-rose-500 inline-block"></span>
+            <span>監督／代行機制</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scenario Filter Controls -->
+      <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500 mr-1">情境路徑追蹤：</span>
+        <button data-scenario="all" class="filter-btn active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          全部關係總覽
+        </button>
+        <button data-scenario="minor" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          ① 一般懲處分流（考核路徑）
+        </button>
+        <button data-scenario="dismissal" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          ② 重大不適任（解聘／停聘路徑）
+        </button>
+        <button data-scenario="coaching" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          ③ 教學不力與專審會輔導
+        </button>
+        <button data-scenario="override" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          ④ 教評會失靈：專審會代行職權
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Diagram + Info Panel -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <!-- Diagram Canvas -->
+      <div class="xl:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-5 overflow-x-auto">
+        <svg id="relation-svg" viewBox="0 0 1160 720" class="w-full min-w-[780px] h-auto select-none" role="img" aria-label="學校端、主管機關與四大教師審議委員會關係圖">
+          <defs>
+            <!-- Arrow Markers -->
+            <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#475569" />
+            </marker>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb" />
+            </marker>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0d9488" />
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706" />
+            </marker>
+            <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#e11d48" />
+            </marker>
+            <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4f46e5" />
+            </marker>
+          </defs>
+
+          <!-- Zone 1: 學校端 -->
+          <g id="zone-school">
+            <rect x="24" y="20" width="656" height="630" rx="20" fill="#f0f9ff" stroke="#bae6fd" stroke-width="2" />
+            <rect x="44" y="34" width="268" height="30" rx="8" fill="#0284c7" />
+            <text x="178" y="54" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">學校端（學校行政與校內委員會）</text>
+          </g>
+
+          <!-- Zone 2: 主管機關 -->
+          <g id="zone-authority">
+            <rect x="740" y="20" width="396" height="630" rx="20" fill="#fffbeb" stroke="#fde68a" stroke-width="2" />
+            <rect x="760" y="34" width="290" height="30" rx="8" fill="#d97706" />
+            <text x="905" y="54" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">學校的主管機關（外部監督與核准）</text>
+          </g>
+
+          <!-- ==================== EDGES (ARROWS) ==================== -->
+
+          <!-- Edge 8: 主管機關 -> 學校端 (交辦檢舉) -->
+          <g class="svg-edge" data-edge="auth-school" data-from="authority" data-to="school">
+            <path class="edge-line animated-flow" d="M 865 130 L 865 92 Q 865 82 855 82 L 184 82 Q 174 82 174 92 L 174 122" fill="none" stroke="#d97706" stroke-width="2.2" marker-end="url(#arrow-amber)" />
+            <rect x="366" y="68" width="300" height="26" rx="13" fill="#ffffff" stroke="#fcd34d" stroke-width="1.2" />
+            <text x="516" y="85" text-anchor="middle" fill="#b45309" font-size="12" font-weight="600">交辦外部檢舉（顯屬合理管教則直接結案）</text>
+          </g>
+
+          <!-- Edge 1: 學校端 -> 校事會議 -->
+          <g class="svg-edge" data-edge="school-campus" data-from="school" data-to="campus">
+            <path class="edge-line animated-flow" d="M 292 176 L 376 176" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrow-blue)" />
+            <rect x="297" y="142" width="76" height="24" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2" />
+            <text x="335" y="158" text-anchor="middle" fill="#1d4ed8" font-size="11.5" font-weight="600">受理移送</text>
+          </g>
+
+          <!-- Edge 2: 學校端 -> 考核會 (一般懲處分流) -->
+          <g class="svg-edge" data-edge="school-appraisal" data-from="school" data-to="appraisal">
+            <path class="edge-line animated-flow" d="M 174 222 L 174 508" fill="none" stroke="#0d9488" stroke-width="2.4" marker-end="url(#arrow-teal)" />
+            <rect x="76" y="346" width="196" height="38" rx="10" fill="#ffffff" stroke="#5eead4" stroke-width="1.2" />
+            <text x="174" y="363" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="600">一般輕微違失分流</text>
+            <text x="174" y="378" text-anchor="middle" fill="#64748b" font-size="10.5">（以校內人員調查為原則）</text>
+          </g>
+
+          <!-- Edge 3: 校事會議 -> 考核會 (未達解聘移送懲處) -->
+          <g class="svg-edge" data-edge="campus-appraisal" data-from="campus" data-to="appraisal">
+            <path class="edge-line animated-flow" d="M 440 222 L 440 312 Q 440 326 426 326 L 266 326 Q 252 326 252 340 L 252 508" fill="none" stroke="#0d9488" stroke-width="2.2" marker-end="url(#arrow-teal)" />
+            <rect x="278" y="312" width="150" height="26" rx="13" fill="#ffffff" stroke="#5eead4" stroke-width="1.2" />
+            <text x="353" y="329" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="600">未達解聘・移送懲處</text>
+          </g>
+
+          <!-- Edge 4: 校事會議 -> 教評會 (重大不適任) -->
+          <g class="svg-edge" data-edge="campus-eval" data-from="campus" data-to="eval">
+            <path class="edge-line animated-flow" d="M 516 222 L 516 508" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#arrow-blue)" />
+            <rect x="430" y="405" width="172" height="38" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2" />
+            <text x="516" y="422" text-anchor="middle" fill="#1d4ed8" font-size="12" font-weight="600">重大不適任／輔導無效</text>
+            <text x="516" y="437" text-anchor="middle" fill="#64748b" font-size="10.5">移送審議解聘、停聘、資遣</text>
+          </g>
+
+          <!-- Edge 5: 校事會議 <-> 專審會 (教學不力申請輔導) -->
+          <g class="svg-edge" data-edge="campus-review" data-from="campus" data-to="review">
+            <path class="edge-line animated-flow" d="M 605 222 L 605 268 Q 605 282 619 282 L 821 282 Q 835 282 835 296 L 835 508" fill="none" stroke="#4f46e5" stroke-width="2.2" marker-end="url(#arrow-indigo)" marker-start="url(#arrow-indigo)" />
+            <rect x="765" y="374" width="140" height="38" rx="10" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.2" />
+            <text x="835" y="391" text-anchor="middle" fill="#4338ca" font-size="11.5" font-weight="600">教學不力・申請輔導</text>
+            <text x="835" y="406" text-anchor="middle" fill="#64748b" font-size="10.5">（輔導結果回饋學校）</text>
+          </g>
+
+          <!-- Edge 6: 教評會 <-> 主管機關 (報請核准 / 退回復議) -->
+          <g class="svg-edge" data-edge="eval-auth" data-from="eval" data-to="authority">
+            <path class="edge-line animated-flow" d="M 605 516 L 605 454 Q 605 440 619 440 L 696 440 Q 710 440 710 426 L 710 190 Q 710 176 724 176 L 768 176" fill="none" stroke="#d97706" stroke-width="2.4" marker-end="url(#arrow-amber)" marker-start="url(#arrow-amber)" />
+            <rect x="660" y="330" width="100" height="38" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3" />
+            <text x="710" y="347" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="600">報請核准</text>
+            <text x="710" y="362" text-anchor="middle" fill="#b45309" font-size="11">／退回復議</text>
+          </g>
+
+          <!-- Edge 7: 主管機關 -> 專審會 (逕行提交) -->
+          <g class="svg-edge" data-edge="auth-review" data-from="authority" data-to="review">
+            <path class="edge-line animated-flow" d="M 988 222 L 988 508" fill="none" stroke="#e11d48" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#arrow-rose)" />
+            <rect x="920" y="346" width="136" height="38" rx="10" fill="#fff1f2" stroke="#fda4af" stroke-width="1.2" />
+            <text x="988" y="363" text-anchor="middle" fill="#be123c" font-size="11.5" font-weight="600">教評會失靈時逕送</text>
+            <text x="988" y="378" text-anchor="middle" fill="#e11d48" font-size="10.5">《教師法》第 26 條</text>
+          </g>
+
+          <!-- Edge 8: 專審會 -> 教評會 (代行職權) -->
+          <g class="svg-edge" data-edge="review-eval" data-from="review" data-to="eval">
+            <path class="edge-line animated-flow" d="M 776 563 L 656 563" fill="none" stroke="#e11d48" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#arrow-rose)" />
+            <rect x="658" y="576" width="114" height="34" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.2" />
+            <text x="715" y="591" text-anchor="middle" fill="#be123c" font-size="11" font-weight="700">代行教評會職權</text>
+            <text x="715" y="604" text-anchor="middle" fill="#e11d48" font-size="10">（決議視同教評會）</text>
+          </g>
+
+          <!-- Edge 9: 考核會 <-> 主管機關 (報請備查與事後監督) -->
+          <g class="svg-edge" data-edge="appraisal-auth" data-from="appraisal" data-to="authority">
+            <path class="edge-line animated-flow" d="M 174 610 L 174 676 Q 174 686 184 686 L 1088 686 Q 1098 686 1098 676 L 1098 186 Q 1098 176 1088 176 L 1060 176" fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrow-slate)" marker-start="url(#arrow-slate)" />
+            <rect x="415" y="672" width="350" height="26" rx="13" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+            <text x="590" y="689" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="600">考核結果報請備查／主管機關事後監督（違法得退回）</text>
+          </g>
+
+          <!-- ==================== NODES ==================== -->
+
+          <!-- Node 1: 學校端 -->
+          <g class="svg-node" data-node="school" transform="translate(56, 130)">
+            <rect class="node-card" width="236" height="92" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="2" />
+            <rect width="236" height="26" rx="14" fill="#e0f2fe" />
+            <rect y="14" width="236" height="12" fill="#e0f2fe" />
+            <text x="118" y="18" text-anchor="middle" fill="#0369a1" font-size="11" font-weight="700">第一線窗口・初篩分流</text>
+            <text x="118" y="51" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">學校端（行政／校長）</text>
+            <text x="118" y="73" text-anchor="middle" fill="#475569" font-size="11.5">接獲檢舉・合理管教直接結案・陳報</text>
+          </g>
+
+          <!-- Node 2: 校事會議 -->
+          <g class="svg-node" data-node="campus" transform="translate(384, 130)">
+            <rect class="node-card" width="264" height="92" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2" />
+            <rect width="264" height="26" rx="14" fill="#dbeafe" />
+            <rect y="14" width="264" height="12" fill="#dbeafe" />
+            <text x="132" y="18" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="700">調查審議核心（5人制）</text>
+            <text x="132" y="51" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">校園事件處理會議</text>
+            <text x="132" y="73" text-anchor="middle" fill="#475569" font-size="11.5">簡稱「校事會議」・組外聘調查小組</text>
+          </g>
+
+          <!-- Node 3: 考核會 -->
+          <g class="svg-node" data-node="appraisal" transform="translate(56, 516)">
+            <rect class="node-card" width="236" height="94" rx="14" fill="#ffffff" stroke="#0d9488" stroke-width="2" />
+            <rect width="236" height="26" rx="14" fill="#ccfbf1" />
+            <rect y="14" width="236" height="12" fill="#ccfbf1" />
+            <text x="118" y="18" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="700">平時獎懲與年終考核</text>
+            <text x="118" y="52" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">成績考核委員會</text>
+            <text x="118" y="74" text-anchor="middle" fill="#475569" font-size="11.5">簡稱「考核會」・申誡、記過、記大過</text>
+          </g>
+
+          <!-- Node 4: 教評會 -->
+          <g class="svg-node" data-node="eval" transform="translate(384, 516)">
+            <rect class="node-card" width="264" height="94" rx="14" fill="#ffffff" stroke="#1d4ed8" stroke-width="2" />
+            <rect width="264" height="26" rx="14" fill="#e0e7ff" />
+            <rect y="14" width="264" height="12" fill="#e0e7ff" />
+            <text x="132" y="18" text-anchor="middle" fill="#3730a3" font-size="11" font-weight="700">聘任身分變動審議（5–19人）</text>
+            <text x="132" y="52" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">教師評審委員會</text>
+            <text x="132" y="74" text-anchor="middle" fill="#475569" font-size="11.5">簡稱「教評會」・解聘、不續聘、停聘</text>
+          </g>
+
+          <!-- Node 5: 學校的主管機關 -->
+          <g class="svg-node" data-node="authority" transform="translate(776, 130)">
+            <rect class="node-card" width="276" height="92" rx="14" fill="#ffffff" stroke="#d97706" stroke-width="2" />
+            <rect width="276" height="26" rx="14" fill="#fef3c7" />
+            <rect y="14" width="276" height="12" fill="#fef3c7" />
+            <text x="138" y="18" text-anchor="middle" fill="#b45309" font-size="11" font-weight="700">教育局處／國教署・審議委員會</text>
+            <text x="138" y="51" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">學校的主管機關</text>
+            <text x="138" y="73" text-anchor="middle" fill="#475569" font-size="11.5">終局核准・備查監督・退回復議</text>
+          </g>
+
+          <!-- Node 6: 專審會 -->
+          <g class="svg-node" data-node="review" transform="translate(776, 516)">
+            <rect class="node-card" width="276" height="94" rx="14" fill="#ffffff" stroke="#e11d48" stroke-width="2" />
+            <rect width="276" height="26" rx="14" fill="#ffe4e6" />
+            <rect y="14" width="276" height="12" fill="#ffe4e6" />
+            <text x="138" y="18" text-anchor="middle" fill="#be123c" font-size="11" font-weight="700">主管機關層級專業審查（11–19人）</text>
+            <text x="138" y="52" text-anchor="middle" fill="#0f172a" font-size="16" font-weight="700">教師專業審查會</text>
+            <text x="138" y="74" text-anchor="middle" fill="#475569" font-size="11.5">簡稱「專審會」・專業輔導／代行職權</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Detail Sidebar Panel -->
+      <aside class="xl:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sticky top-6">
+        <div id="detail-panel">
+          <!-- Dynamically populated -->
+        </div>
+      </aside>
+    </div>
+
+    <!-- Quick Reference Matrix -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-lg font-bold text-slate-900 mb-4">六大主體職權與互動關係速查表</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b-2 border-slate-200 text-slate-700 bg-slate-50">
+              <th class="py-3 px-4 font-semibold">單位／會議名稱</th>
+              <th class="py-3 px-4 font-semibold">所屬層級</th>
+              <th class="py-3 px-4 font-semibold">核心功能與定位</th>
+              <th class="py-3 px-4 font-semibold">與其他單位的關鍵連動</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-600">
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 font-bold text-slate-900">學校端（行政／校長）</td>
+              <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-medium">學校端</span></td>
+              <td class="py-3.5 px-4">第一線窗口、初步蒐證與分流。屬合理管教者可直接結案；非不適任輕微案分流考核程序。</td>
+              <td class="py-3.5 px-4">召開 4 人受理認定會議（校長無表決權）決定是否進<strong>校事會議</strong>；負責將校內決議報<strong>主管機關</strong>核准或備查。</td>
+            </tr>
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 font-bold text-slate-900">校園事件處理會議<br /><span class="text-xs font-normal text-slate-400">（校事會議）</span></td>
+              <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-medium">學校端</span></td>
+              <td class="py-3.5 px-4">負責疑似不適任教師案（體罰、師對生霸凌、教學不力等）之調查與事實認定。</td>
+              <td class="py-3.5 px-4">依調查結果分流：①重大不適任送<strong>教評會</strong>；②教學不力可自行輔導或申請<strong>專審會</strong>輔導；③情節較輕送<strong>考核會</strong>。</td>
+            </tr>
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 font-bold text-slate-900">教師評審委員會<br /><span class="text-xs font-normal text-slate-400">（教評會）</span></td>
+              <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-medium">學校端</span></td>
+              <td class="py-3.5 px-4">審議教師聘任身分變動（解聘、不續聘、終局停聘、暫時停聘、資遣）。</td>
+              <td class="py-3.5 px-4">承接<strong>校事會議</strong>移送案件，決議須報<strong>主管機關</strong>核准生效；若違法或怠於審議，將被<strong>專審會</strong>代行職權。</td>
+            </tr>
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 font-bold text-slate-900">成績考核委員會<br /><span class="text-xs font-normal text-slate-400">（考核會）</span></td>
+              <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-medium">學校端</span></td>
+              <td class="py-3.5 px-4">處理公立學校教師平時獎懲（申誡、記過、記大過）與年終成績考核。</td>
+              <td class="py-3.5 px-4">承接<strong>學校端</strong>初篩分流或<strong>校事會議</strong>移送之未達解聘懲處案；結果須報<strong>主管機關</strong>備查受事後監督。</td>
+            </tr>
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 font-bold text-slate-900">學校的主管機關<br /><span class="text-xs font-normal text-slate-400">（教育局處／國教署）</span></td>
+              <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-medium">主管機關端</span></td>
+              <td class="py-3.5 px-4">外部合法性監督、終局核准、受理檢舉／陳情，並設「審議委員會」把關。</td>
+              <td class="py-3.5 px-4">核准或退回<strong>教評會</strong>決議；監督<strong>考核會</strong>備查案；遇學校程序失靈時，逕行提交<strong>專審會</strong>處理。</td>
+            </tr>
+            <tr class="hover:bg-slate-50/70">
+              <td class="py-3.5 px-4 font-bold text-slate-900">教師專業審查會<br /><span class="text-xs font-normal text-slate-400">（專審會）</span></td>
+              <td class="py-3.5 px-4"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-medium">主管機關端</span></td>
+              <td class="py-3.5 px-4">主管機關層級之外部專業機制，兼具「專業輔導協助」與「防堵校內失靈」雙重角色。</td>
+              <td class="py-3.5 px-4">①受理<strong>學校／校事會議</strong>申請輔導教學不力教師；②依《教師法》第 26 條受<strong>主管機關</strong>提交，直接代行<strong>教評會</strong>職權。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-4 text-xs text-slate-500">
+        註：涉及校園性別事件（性侵害、性騷擾、性霸凌）係由「性別平等教育委員會（性平會）」負責調查，不經校事會議；師對生霸凌與體罰則已整併納入校事會議程序。
+      </p>
+    </section>
+  </div>
+
+  <script>
+    const NODE_DATA = {
+      school: {
+        badge: '學校端・行政與初篩',
+        badgeClass: 'bg-sky-100 text-sky-800',
+        title: '學校端（行政／校長）',
+        law: '《解聘辦法》第 8、9 條、《考核辦法》第 6 條之 1',
+        summary: '校園事件的第一線接收與行政執行主體。2026 年最新修法強化「前端分流」，避免輕微事件全數進入耗時的外聘調查。',
+        points: [
+          '<strong>直接結案權：</strong>教師行為顯屬依法不予處罰或合理管教者，學校應直接結案，改以親師生溝通化解衝突。',
+          '<strong>案件分流：</strong>一般輕微違失分流至「成績考核程序」（以校內人員調查為原則）。',
+          '<strong>受理認定：</strong>疑似涉及不適任案，由校長邀集外聘專家、教師代表、家長代表（共 4 人，校長無表決權）決定是否受理進校事會議。',
+          '<strong>行政陳報：</strong>負責將教評會決議報主管機關核准，或將考核結果報主管機關備查。'
+        ]
+      },
+      campus: {
+        badge: '學校端・事實調查核心',
+        badgeClass: 'bg-blue-100 text-blue-800',
+        title: '校園事件處理會議（校事會議）',
+        law: '《教師法》第 29 條、《解聘辦法》第 12–25 條',
+        summary: '專責處理教師疑似涉及體罰、師對生霸凌、教學不力等不適任案件的調查與審議決策樞紐。',
+        points: [
+          '<strong>組成（5 人）：</strong>校長、家長會代表、行政人員代表、學校教師會代表、校外教育學者／法律專家／兒少專家或社會公正人士各 1 人。',
+          '<strong>調查小組：</strong>自中央調查人才庫遴選 3 或 5 名外部專家進行訪談與事實調查。',
+          '<strong>四大決議流向：</strong>①重大不適任或無輔導可能 → 移送<strong>教評會</strong>；②教學不力有輔導可能 → 自行輔導或申請<strong>專審會</strong>輔導；③情節較輕達懲處 → 移送<strong>考核會</strong>；④查無不法 → 結案。'
+        ]
+      },
+      eval: {
+        badge: '學校端・聘任身分變動',
+        badgeClass: 'bg-indigo-100 text-indigo-800',
+        title: '教師評審委員會（教評會）',
+        law: '《教師法》第 9、14–18、22、26 條',
+        summary: '學校內決定教師聘任與身分變動（解聘、不續聘、停聘、資遣）的法定審議機構，受主管機關高度監督。',
+        points: [
+          '<strong>審議範圍：</strong>承接校事會議（或性平會、專審會輔導無效後）移送之案件，決定是否解聘、不續聘、終局停聘或資遣；調查期間亦可決議「暫時停聘」。',
+          '<strong>生效要件：</strong>決議作成後 10 日內須由學校報請<strong>主管機關核准</strong>，始發生法律效力。',
+          '<strong>受監督與代行：</strong>若未依規定召開、審議或決議有違法之虞，主管機關得退回命限期復議；逾期未改則由<strong>專審會代行職權</strong>。'
+        ]
+      },
+      appraisal: {
+        badge: '學校端・平時懲處與考核',
+        badgeClass: 'bg-teal-100 text-teal-800',
+        title: '成績考核委員會（考核會）',
+        law: '《公立高級中等以下學校教師成績考核辦法》',
+        summary: '負責公立學校教師平時獎懲（嘉獎、記功、申誡、記過、記大過）與年終成績考核，不處理終止聘約（解聘）。',
+        points: [
+          '<strong>案件來源：</strong>①學校端初篩分流之一般違失案（以校內調查為原則）；②校事會議調查後，認定未達解聘／停聘程度，但應予懲處而移送之案件。',
+          '<strong>程序與核定：</strong>由考核會初核、校長覆核後生效。',
+          '<strong>事後監督：</strong>依《考核辦法》第 6 條之 1 規定，相關處理結果須報請<strong>主管機關備查</strong>；主管機關認有違法之虞時得退回學校重處。'
+        ]
+      },
+      authority: {
+        badge: '主管機關端・核准與監督',
+        badgeClass: 'bg-amber-100 text-amber-800',
+        title: '學校的主管機關（教育局處／國教署）',
+        law: '《教師法》第 26 條、《解聘辦法》第 9 條之 2、第 52 條',
+        summary: '居於外部監督與把關角色，下設「審議委員會」與「教師專業審查會」，確保各校程序合法與師生權益衡平。',
+        points: [
+          '<strong>接獲檢舉處理：</strong>接獲外部檢舉時，若顯屬依法不予處罰可直接結案不轉學校；否則交辦學校依法處理。',
+          '<strong>終局核准權：</strong>審查學校教評會報送之解聘、不續聘、終局停聘案，核准後生效並辦理不適任通報。',
+          '<strong>退回與監督：</strong>認教評會決議或考核會備查結果有程序重大瑕疵或違法之虞時，得敘明理由退回學校重查或復議。',
+          '<strong>啟動專審會：</strong>當學校教評會失靈時，逕行提交專審會代行職權。'
+        ]
+      },
+      review: {
+        badge: '主管機關端・專業輔導與代行',
+        badgeClass: 'bg-rose-100 text-rose-800',
+        title: '教師專業審查會（專審會）',
+        law: '《教師法》第 17、26 條、《專審會組成及運作辦法》',
+        summary: '設於主管機關之外部專業委員會（11–19 人），結合行政、教育、法律、兒少專家及校長、家長、教師團體代表。',
+        points: [
+          '<strong>功能一｜專業輔導協助：</strong>校事會議認定教師「教學不力或不能勝任工作」且有輔導可能時，學校可向主管機關申請由專審會派遣專業輔導小組協助改善。',
+          '<strong>功能二｜代行教評會職權（《教師法》§26）：</strong>當學校教評會未依規定召開、審議或決議，經主管機關限期復議仍未改善或仍有違法之虞時，主管機關逕送專審會審議，其決議<strong>視同學校教評會之決議</strong>。'
+        ]
+      }
+    };
+
+    const SCENARIOS = {
+      all: {
+        title: '全部關係總覽',
+        desc: '呈現學校端（行政初篩、校事會議、教評會、考核會）與主管機關端（教育局處、專審會）之間完整的「案件分流、核准把關、專業輔導與代行職權」四大脈絡。點擊任一節點可查看詳細職權。',
+        nodes: ['school', 'campus', 'eval', 'appraisal', 'authority', 'review'],
+        edges: ['auth-school', 'school-campus', 'school-appraisal', 'campus-appraisal', 'campus-eval', 'campus-review', 'eval-auth', 'auth-review', 'review-eval', 'appraisal-auth']
+      },
+      minor: {
+        title: '① 一般懲處分流（考核路徑）',
+        desc: '2026 年新制強調避免「小案大辦」：一般輕微違失由學校端直接分流至考核程序（以校內調查為原則），或由校事會議調查後認未達解聘程度而移送考核會；處分結果仍須報請主管機關備查，受事後監督。',
+        nodes: ['school', 'campus', 'appraisal', 'authority'],
+        edges: ['school-appraisal', 'school-campus', 'campus-appraisal', 'appraisal-auth']
+      },
+      dismissal: {
+        title: '② 重大不適任（解聘／停聘路徑）',
+        desc: '疑似涉及體罰、師對生霸凌等重大不適任案件，經學校端 4 人會議受理後進校事會議（組外聘調查小組）→ 調查屬實移送教評會審議解聘／不續聘／終局停聘 → 報請主管機關核准後始生效。',
+        nodes: ['school', 'campus', 'eval', 'authority'],
+        edges: ['auth-school', 'school-campus', 'campus-eval', 'eval-auth']
+      },
+      coaching: {
+        title: '③ 教學不力與專審會輔導',
+        desc: '教師疑似「教學不力或不能勝任工作」經校事會議調查屬實且有輔導改善可能者，學校除自行輔導外，亦可向主管機關申請「專審會」介入專業輔導；若輔導期滿仍無改善，再交由教評會審議解聘、不續聘或資遣並報主管機關核准。',
+        nodes: ['school', 'campus', 'review', 'eval', 'authority'],
+        edges: ['school-campus', 'campus-review', 'campus-eval', 'eval-auth']
+      },
+      override: {
+        title: '④ 教評會失靈：專審會代行職權',
+        desc: '為防止校內教評會消極不作為或違法決議，依《教師法》第 26 條，主管機關得先敘明理由命學校限期復議；若屆期未處理或仍有違法之虞，主管機關得逕行提交「專審會」審議，其決議直接視同學校教評會之決議。',
+        nodes: ['eval', 'authority', 'review'],
+        edges: ['eval-auth', 'auth-review', 'review-eval']
+      }
+    };
+
+    const svgNodes = document.querySelectorAll('.svg-node');
+    const svgEdges = document.querySelectorAll('.svg-edge');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const detailPanel = document.getElementById('detail-panel');
+
+    let currentScenario = 'all';
+    let selectedNode = null;
+
+    function renderScenarioPanel(scenarioKey) {
+      const sc = SCENARIOS[scenarioKey];
+      detailPanel.innerHTML = `
+        <div class="space-y-4">
+          <div class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">
+            目前檢視路徑
+          </div>
+          <h2 class="text-xl font-bold text-slate-900">${sc.title}</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">${sc.desc}</p>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="text-xs font-bold text-slate-700">互動操作提示</div>
+            <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+              <li>點擊左側圖中<strong>任一單位方塊</strong>，可高亮其直接連動關係並閱讀詳細法源與職責。</li>
+              <li>點擊上方<strong>情境路徑按鈕</strong>，可獨立追蹤特定案件的法定流程。</li>
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNodePanel(nodeKey) {
+      const data = NODE_DATA[nodeKey];
+      detailPanel.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold ${data.badgeClass}">
+              ${data.badge}
+            </span>
+            <button id="reset-node-btn" class="text-xs text-slate-500 hover:text-slate-800 underline">
+              返回總覽說明
+            </button>
+          </div>
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">${data.title}</h2>
+            <p class="text-xs text-slate-500 mt-1">主要法源：${data.law}</p>
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            ${data.summary}
+          </p>
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">核心職權與連動關係</h3>
+            <ul class="space-y-2.5 text-sm text-slate-600 leading-relaxed">
+              ${data.points.map(p => `<li class="flex gap-2"><span class="text-indigo-500 font-bold shrink-0">•</span><span>${p}</span></li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+      document.getElementById('reset-node-btn').addEventListener('click', () => {
+        selectedNode = null;
+        applyScenario(currentScenario);
+      });
+    }
+
+    function applyScenario(scenarioKey) {
+      currentScenario = scenarioKey;
+      selectedNode = null;
+      const sc = SCENARIOS[scenarioKey];
+
+      filterBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.scenario === scenarioKey);
+      });
+
+      svgNodes.forEach(node => {
+        const key = node.dataset.node;
+        node.classList.remove('active');
+        if (sc.nodes.includes(key)) {
+          node.classList.remove('dimmed');
+        } else {
+          node.classList.add('dimmed');
+        }
+      });
+
+      svgEdges.forEach(edge => {
+        const key = edge.dataset.edge;
+        if (sc.edges.includes(key)) {
+          edge.classList.remove('dimmed');
+          edge.classList.toggle('highlighted', scenarioKey !== 'all');
+        } else {
+          edge.classList.add('dimmed');
+          edge.classList.remove('highlighted');
+        }
+      });
+
+      renderScenarioPanel(scenarioKey);
+    }
+
+    function selectNode(nodeKey) {
+      if (selectedNode === nodeKey) {
+        selectedNode = null;
+        applyScenario(currentScenario);
+        return;
+      }
+      selectedNode = nodeKey;
+
+      const connectedNodes = new Set([nodeKey]);
+      svgEdges.forEach(edge => {
+        const isConnected = edge.dataset.from === nodeKey || edge.dataset.to === nodeKey;
+        if (isConnected) {
+          connectedNodes.add(edge.dataset.from);
+          connectedNodes.add(edge.dataset.to);
+          edge.classList.remove('dimmed');
+          edge.classList.add('highlighted');
+        } else {
+          edge.classList.add('dimmed');
+          edge.classList.remove('highlighted');
+        }
+      });
+
+      svgNodes.forEach(node => {
+        const key = node.dataset.node;
+        node.classList.toggle('active', key === nodeKey);
+        node.classList.toggle('dimmed', !connectedNodes.has(key));
+      });
+
+      renderNodePanel(nodeKey);
+    }
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => applyScenario(btn.dataset.scenario));
+    });
+
+    svgNodes.forEach(node => {
+      node.addEventListener('click', () => selectNode(node.dataset.node));
+    });
+
+    // Initial render
+    applyScenario('all');
+  </script>
+</body>
+</html>
